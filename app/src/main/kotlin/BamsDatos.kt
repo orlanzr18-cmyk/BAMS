@@ -128,6 +128,37 @@ object BamsDatos {
         }
     }
 
+    // Crea el producto y su registro de stock en Inventario (usa el id que devuelve el insert)
+    @JvmStatic
+    fun crearProductoConStock(
+        nombre: String,
+        descripcion: String?,
+        precio: Double,
+        codigoBarra: String?,
+        cantidad: Int,
+        cb: Resultado<Boolean>
+    ) {
+        scope.launch {
+            try {
+                val productoId = conector.crearProducto.execute(
+                    nombreProducto = nombre,
+                    precioProducto = precio
+                ) {
+                    descripcionProducto = descripcion
+                    this.codigoBarra = codigoBarra
+                }.data.producto_insert.id
+
+                conector.crearInventario.execute(
+                    productoId = productoId,
+                    cantidad = cantidad
+                )
+                cb.onExito(true)
+            } catch (e: Exception) {
+                cb.onError(e.message ?: "Error al crear producto")
+            }
+        }
+    }
+
     @JvmStatic
     fun actualizarProducto(
         id: Int,
