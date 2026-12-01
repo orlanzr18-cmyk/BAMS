@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -20,24 +21,57 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.Fila> 
 
     private static final String COLOR_SELECCIONADA = "#CDE8FA"; // azul claro
 
-    private final List<ProductoItem> productos = new ArrayList<>();
+    private final List<ProductoItem> todos = new ArrayList<>();      // todos, ya ordenados
+    private final List<ProductoItem> productos = new ArrayList<>();  // los que se muestran (filtrados)
     private final Map<Integer, Integer> stock = new HashMap<>();
     private int posSeleccionada = RecyclerView.NO_POSITION;
+    private String consulta = "";
 
     public void setDatos(List<ProductoItem> nuevos, Map<Integer, Integer> nuevoStock) {
-        productos.clear();
         stock.clear();
         stock.putAll(nuevoStock);
 
         // Orden: de mayor a menor stock (empate -> por nombre)
-        List<ProductoItem> ordenados = new ArrayList<>(nuevos);
-        Collections.sort(ordenados, (a, b) -> {
+        todos.clear();
+        todos.addAll(nuevos);
+        Collections.sort(todos, (a, b) -> {
             int cmp = Integer.compare(stockDe(b), stockDe(a));
             return cmp != 0 ? cmp : a.getNombre().compareToIgnoreCase(b.getNombre());
         });
-        productos.addAll(ordenados);
-        posSeleccionada = RecyclerView.NO_POSITION; // al recargar se limpia la selección
+        aplicarFiltro();
+    }
+
+    // Filtra por nombre o código de barra mientras se escribe
+    public void filtrar(String texto) {
+        consulta = texto == null ? "" : texto;
+        aplicarFiltro();
+    }
+
+    private void aplicarFiltro() {
+        String q = normalizar(consulta);
+        productos.clear();
+        for (ProductoItem p : todos) {
+            if (q.isEmpty()
+                    || normalizar(p.getNombre()).contains(q)
+                    || normalizar(p.getCodigoBarra()).contains(q)) {
+                productos.add(p);
+            }
+        }
+        posSeleccionada = RecyclerView.NO_POSITION; // al cambiar la lista se limpia la selección
         notifyDataSetChanged();
+    }
+
+    // Minúsculas y sin tildes ("Batería" también se encuentra con "bateria")
+    private static String normalizar(String s) {
+        if (s == null) return "";
+        return Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .trim();
+    }
+
+    public int getCantidadMostrada() {
+        return productos.size();
     }
 
     // Stock de un producto (0 si no tiene registro en Inventario)

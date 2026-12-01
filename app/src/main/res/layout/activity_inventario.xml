@@ -55,12 +55,48 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/imgLogoBams" />
 
+    <!-- Barra de búsqueda: filtra la tabla al escribir; la cámara escanea el código de barra -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilBuscar"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="24dp"
+        android:hint="Buscar por nombre o código de barra"
+        app:boxBackgroundColor="#FFFFFF"
+        app:boxCornerRadiusBottomEnd="14dp"
+        app:boxCornerRadiusBottomStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp"
+        app:boxCornerRadiusTopStart="14dp"
+        app:boxStrokeColor="#00A8E8"
+        app:endIconDrawable="@android:drawable/ic_menu_camera"
+        app:endIconMode="custom"
+        app:endIconTint="#526D8A"
+        app:hintTextColor="#00A8E8"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvTituloInventario"
+        app:startIconDrawable="@android:drawable/ic_menu_search"
+        app:startIconTint="#526D8A">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etBuscar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textColor="#082F5B" />
+    </com.google.android.material.textfield.TextInputLayout>
+
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardTabla"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="16dp"
         app:cardBackgroundColor="#FFFFFF"
@@ -69,7 +105,7 @@
         app:layout_constraintBottom_toTopOf="@id/btnAgregarProducto"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvTituloInventario"
+        app:layout_constraintTop_toBottomOf="@id/tilBuscar"
         app:strokeColor="#DCE6F2"
         app:strokeWidth="1dp">
 

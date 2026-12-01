@@ -2,12 +2,21 @@ package com.example.bams;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +26,8 @@ public class Inventario extends AppCompatActivity {
 
     RecyclerView rvInventario;
     ProductoAdapter adapter;
+    TextInputEditText etBuscar;
+    TextInputLayout tilBuscar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,6 +40,27 @@ public class Inventario extends AppCompatActivity {
         rvInventario.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ProductoAdapter();
         rvInventario.setAdapter(adapter);
+
+        // Barra de búsqueda: la tabla se filtra mientras se escribe
+        etBuscar = findViewById(R.id.etBuscar);
+        tilBuscar = findViewById(R.id.tilBuscar);
+        etBuscar.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                adapter.filtrar(s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        // Ícono de cámara: escanea el código de barra y lo escribe en el buscador
+        tilBuscar.setEndIconOnClickListener(v -> escanearCodigo());
 
         // Volver al menú principal
         findViewById(R.id.btnVolver2).setOnClickListener(v -> finish());
@@ -58,6 +90,38 @@ public class Inventario extends AppCompatActivity {
         cargarProductos();
     }
 
+    // ---------- CÁMARA ----------
+    private void escanearCodigo() {
+        GmsBarcodeScannerOptions opciones = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(
+                        Barcode.FORMAT_EAN_13,
+                        Barcode.FORMAT_EAN_8,
+                        Barcode.FORMAT_UPC_A,
+                        Barcode.FORMAT_UPC_E,
+                        Barcode.FORMAT_CODE_128,
+                        Barcode.FORMAT_CODE_39)
+                .build();
+
+        GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this, opciones);
+        scanner.startScan()
+                .addOnSuccessListener(barcode -> {
+                    String valor = barcode.getRawValue();
+                    if (valor != null) {
+                        etBuscar.setText(valor); // el TextWatcher filtra la tabla solo
+                        etBuscar.setSelection(valor.length());
+
+                        if (adapter.getCantidadMostrada() == 0) {
+                            Toast.makeText(this,
+                                    "No hay un producto con ese código", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "No se pudo abrir la cámara: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    // ---------- DATOS ----------
     private void cargarProductos() {
         BamsDatos.listarProductos(new Resultado<List<ProductoItem>>() {
             @Override
@@ -81,7 +145,7 @@ public class Inventario extends AppCompatActivity {
                 for (InventarioItem i : inventario) {
                     stock.put(i.getProductoId(), i.getCantidad());
                 }
-                adapter.setDatos(productos, stock);
+                adapter.setDatos(productos, stock); // respeta el texto que haya en el buscador
 
                 if (productos.isEmpty()) {
                     Toast.makeText(Inventario.this, "No hay productos registrados", Toast.LENGTH_SHORT).show();
