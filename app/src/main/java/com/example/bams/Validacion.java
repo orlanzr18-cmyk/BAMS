@@ -2,7 +2,8 @@ package com.example.bams;
 
 import android.widget.EditText;
 
-public  class Validacion {
+public class Validacion {
+
     public boolean vacio(EditText campo, String mensaje) {
         if (campo == null) {
             return false;
@@ -14,7 +15,6 @@ public  class Validacion {
         }
         return true;
     }
-
 
     public boolean mayorACero(EditText campo, String mensajeVacio, String mensajeCero) {
         if (campo == null) {
@@ -56,6 +56,23 @@ public  class Validacion {
             return false;
         }
         return true;
+    }
+
+    public boolean noMayorQue(EditText campo, int maximo, String mensaje) {
+        if (campo == null) {
+            return false;
+        }
+        try {
+            double numero = Double.parseDouble(campo.getText().toString().trim().replace(",", "."));
+            if (numero > maximo) {
+                campo.setError(mensaje);
+                return false;
+            }
+            return true;
+        } catch (NumberFormatException e) {
+            campo.setError("Ingrese un número válido");
+            return false;
+        }
     }
 
 }

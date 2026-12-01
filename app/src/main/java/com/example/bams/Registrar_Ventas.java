@@ -21,7 +21,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -32,10 +31,11 @@ public class Registrar_Ventas extends AppCompatActivity {
     GridView gvProductosVenta;
     TextView tvSinProductos, tvTotalVenta;
     Button btnRegistrarVenta;
-    Validacion val = new Validacion();
 
     ArrayList<LineaVenta> lineas = new ArrayList<>();
     ArrayList<String> nombres = new ArrayList<>();
+
+    Validacion val = new Validacion();
 
     // Recibe el producto que se agregó en Agregar_Producto_Venta
     private final ActivityResultLauncher<Intent> lanzadorAgregar = registerForActivityResult(
@@ -95,7 +95,19 @@ public class Registrar_Ventas extends AppCompatActivity {
     }
 
     public void agregarProducto(View v) {
-        lanzadorAgregar.launch(new Intent(this, Agregar_Producto_Venta.class));
+        Intent i = new Intent(this, Agregar_Producto_Venta.class);
+
+        // Se manda lo que ya está en la venta para validar el stock
+        int[] ids = new int[lineas.size()];
+        int[] cantidades = new int[lineas.size()];
+        for (int k = 0; k < lineas.size(); k++) {
+            ids[k] = lineas.get(k).getProductoId();
+            cantidades[k] = lineas.get(k).getCantidad();
+        }
+        i.putExtra("producto_ids", ids);
+        i.putExtra("cantidades", cantidades);
+
+        lanzadorAgregar.launch(i);
     }
 
     public void registrarVenta(View v) {
@@ -187,8 +199,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         BamsDatos.registrarVenta("Venta - " + nombreCliente, clienteId, lineas, new Resultado<Boolean>() {
             @Override
             public void onExito(Boolean dato) {
-                Toast.makeText(Registrar_Ventas.this, "Venta registrada", Toast.LENGTH_SHORT).show();
-                finish();
+                descontarInventario();
             }
 
             @Override
@@ -197,6 +208,65 @@ public class Registrar_Ventas extends AppCompatActivity {
                 Toast.makeText(Registrar_Ventas.this, mensaje, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    // ---------- DESCONTAR DEL INVENTARIO ----------
+    private void descontarInventario() {
+        BamsDatos.listarInventario(new Resultado<List<InventarioItem>>() {
+            @Override
+            public void onExito(List<InventarioItem> inventario) {
+                final int[] faltan = {lineas.size()};
+                final boolean[] fallo = {false};
+
+                for (LineaVenta l : lineas) {
+
+                    // Stock actual de ese producto
+                    int actual = 0;
+                    for (InventarioItem i : inventario) {
+                        if (i.getProductoId() == l.getProductoId()) {
+                            actual += i.getCantidad();
+                        }
+                    }
+
+                    // Nuevo stock = stock actual - lo que se vendió
+                    int nuevoStock = Math.max(actual - l.getCantidad(), 0);
+
+                    BamsDatos.ajustarInventario(l.getProductoId(), nuevoStock, new Resultado<Boolean>() {
+                        @Override
+                        public void onExito(Boolean dato) {
+                            faltan[0]--;
+                            terminarVenta(faltan[0], fallo[0]);
+                        }
+
+                        @Override
+                        public void onError(String mensaje) {
+                            fallo[0] = true;
+                            faltan[0]--;
+                            terminarVenta(faltan[0], fallo[0]);
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                Toast.makeText(Registrar_Ventas.this,
+                        "Venta registrada, pero no se pudo actualizar el stock", Toast.LENGTH_LONG).show();
+                finish();
+            }
+        });
+    }
+
+    private void terminarVenta(int faltan, boolean fallo) {
+        if (faltan > 0) {
+            return;
+        }
+        if (fallo) {
+            Toast.makeText(this, "Venta registrada, pero no se pudo actualizar el stock", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "Venta registrada", Toast.LENGTH_SHORT).show();
+        }
+        finish();
     }
 
     // ---------- CLIENTE (solo nombre) ----------
