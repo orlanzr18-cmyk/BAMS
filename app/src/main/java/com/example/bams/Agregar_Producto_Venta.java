@@ -14,12 +14,12 @@ import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +32,13 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
     TextView tvNombreProducto, tvStockProducto;
 
     List<ProductoItem> productos = new ArrayList<>();
+    List<InventarioItem> inventario = new ArrayList<>();
+    boolean inventarioCargado = false;
     ProductoItem seleccionado = null;
+
+    // Lo que ya está en la venta (lo manda Registrar_Ventas)
+    int[] idsEnVenta = new int[0];
+    int[] cantidadesEnVenta = new int[0];
 
     Validacion val = new Validacion();
 
@@ -57,13 +63,19 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         tvNombreProducto = findViewById(R.id.tvNombreProducto);
         tvStockProducto = findViewById(R.id.tvStockProducto);
 
-        // Por ahora no se maneja stock
-        tvStockProducto.setVisibility(View.GONE);
+        // Productos que ya están en la venta
+        int[] ids = getIntent().getIntArrayExtra("producto_ids");
+        int[] cants = getIntent().getIntArrayExtra("cantidades");
+        if (ids != null && cants != null) {
+            idsEnVenta = ids;
+            cantidadesEnVenta = cants;
+        }
 
         // El lector de código de barras escribe en este campo
         txtBuscar.requestFocus();
 
         cargarSugerencias();
+        cargarInventario();
         txtBuscar.setOnClickListener(v -> txtBuscar.showDropDown());
 
         // Al tocar una sugerencia se selecciona ese producto
@@ -123,7 +135,6 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
     }
 
     // ---------- SUGERENCIAS ----------
-    // Carga los productos de la base de datos para la lista que sale al escribir
     private void cargarSugerencias() {
         BamsDatos.listarProductos(new Resultado<List<ProductoItem>>() {
             @Override
@@ -155,6 +166,55 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
                 Toast.makeText(Agregar_Producto_Venta.this, mensaje, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    // ---------- INVENTARIO (stock) ----------
+    private void cargarInventario() {
+        BamsDatos.listarInventario(new Resultado<List<InventarioItem>>() {
+            @Override
+            public void onExito(List<InventarioItem> dato) {
+                inventario = dato;
+                inventarioCargado = true;
+
+                // Si ya había un producto seleccionado, se actualiza su stock
+                if (seleccionado != null) {
+                    tvStockProducto.setText("Stock disponible: " + disponibleDe(seleccionado));
+                }
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                Toast.makeText(Agregar_Producto_Venta.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    // Stock total del producto en la base de datos
+    private int stockDe(int productoId) {
+        int total = 0;
+        for (InventarioItem i : inventario) {
+            if (i.getProductoId() == productoId) {
+                total += i.getCantidad();
+            }
+        }
+        return total;
+    }
+
+    // Lo que ya se agregó de ese producto en la venta actual
+    private int yaEnVenta(int productoId) {
+        int total = 0;
+        for (int k = 0; k < idsEnVenta.length; k++) {
+            if (idsEnVenta[k] == productoId) {
+                total += cantidadesEnVenta[k];
+            }
+        }
+        return total;
+    }
+
+    // Lo que todavía se puede agregar = stock - lo que ya está en la venta
+    private int disponibleDe(ProductoItem p) {
+        int disponible = stockDe(p.getId()) - yaEnVenta(p.getId());
+        return Math.max(disponible, 0);
     }
 
     // ---------- BUSCAR ----------
@@ -198,6 +258,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
     private void mostrarProducto(ProductoItem p) {
         seleccionado = p;
         tvNombreProducto.setText(p.getNombre());
+        tvStockProducto.setText("Stock disponible: " + (inventarioCargado ? disponibleDe(p) : "..."));
         txtprecio.setText(String.format(Locale.US, "L %.2f", p.getPrecio()));
         txtCantidad.setText("");
         txtTotal.setText("");
@@ -207,6 +268,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
     private void limpiarSeleccion() {
         seleccionado = null;
         tvNombreProducto.setText("Producto no seleccionado");
+        tvStockProducto.setText("Stock: -");
         txtprecio.setText("");
         txtCantidad.setText("");
         txtTotal.setText("");
@@ -243,6 +305,16 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
             retorno = false;
         } else if (!val.maximoDigitos(txtCantidad, 6, "CANTIDAD DEMASIADO GRANDE")) {
             retorno = false;
+        } else if (seleccionado != null) {
+            if (!inventarioCargado) {
+                Toast.makeText(this, "CARGANDO INVENTARIO, INTENTA DE NUEVO", Toast.LENGTH_SHORT).show();
+                retorno = false;
+            } else {
+                int disponible = disponibleDe(seleccionado);
+                if (!val.noMayorQue(txtCantidad, disponible, "STOCK INSUFICIENTE, DISPONIBLE: " + disponible)) {
+                    retorno = false;
+                }
+            }
         }
 
         return retorno;
@@ -251,7 +323,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
     // ---------- AGREGAR ----------
     // Regresa el producto a Registrar_Ventas
     private void agregarProducto() {
-        int cantidad = Integer.parseInt(txtCantidad.getText().toString());
+        int cantidad = Integer.parseInt(txtCantidad.getText().toString().trim());
         double total = cantidad * seleccionado.getPrecio();
 
         Intent resultado = new Intent();

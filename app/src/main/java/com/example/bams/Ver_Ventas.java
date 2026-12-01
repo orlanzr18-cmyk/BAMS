@@ -9,6 +9,7 @@ import android.widget.ArrayAdapter;
 import android.widget.GridView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.TimeZone;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -111,6 +112,13 @@ public class Ver_Ventas extends AppCompatActivity {
             public View getView(int position, View convertView, @NonNull ViewGroup parent) {
                 TextView t = (TextView) super.getView(position, convertView, parent);
                 t.setTextColor(Color.parseColor("#072C5A"));
+
+                // Filas alternadas: azul suave y blanco
+                if (position % 2 == 0) {
+                    t.setBackgroundColor(Color.parseColor("#E3F4FC"));
+                } else {
+                    t.setBackgroundColor(Color.WHITE);
+                }
                 return t;
             }
         };
@@ -146,6 +154,8 @@ public class Ver_Ventas extends AppCompatActivity {
     }
 
     private String formatoFecha(long millis) {
-        return new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(new Date(millis));
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
+        sdf.setTimeZone(TimeZone.getTimeZone("America/Tegucigalpa"));
+        return sdf.format(new Date(millis));
     }
 }
