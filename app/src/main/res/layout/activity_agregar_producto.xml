@@ -9,7 +9,7 @@
     android:background="#F5F8FC"
     android:fitsSystemWindows="true">
 
-    <!-- ===== Header ===== -->
+
     <ImageView
         android:id="@+id/imgLogoBams"
         android:layout_width="120dp"
@@ -73,7 +73,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvTituloAgregar" />
 
-    <!-- ===== Formulario ===== -->
+
     <ScrollView
         android:id="@+id/scrollFormulario"
         android:layout_width="0dp"
@@ -94,7 +94,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- ===== Tarjeta 1: Información ===== -->
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -120,7 +120,6 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <!-- Nombre -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -153,7 +152,7 @@
                             android:textColorHint="#A9B8C9" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Descripción -->
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -191,7 +190,7 @@
                             android:textColorHint="#A9B8C9" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Código de barra -->
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -231,7 +230,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ===== Tarjeta 2: Precio e inventario ===== -->
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -262,7 +261,6 @@
                         android:baselineAligned="false"
                         android:orientation="horizontal">
 
-                        <!-- Precio -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -304,7 +302,6 @@
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
 
-                        <!-- Stock -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -351,7 +348,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- ===== Botón guardar ===== -->
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnGuardarProducto"
         style="@style/Widget.MaterialComponents.Button.UnelevatedButton"

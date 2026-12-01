@@ -52,7 +52,7 @@ public class Ver_Ventas extends AppCompatActivity {
         tvTotalProductos = findViewById(R.id.tvTotalProductos);
         tvTotalGanado = findViewById(R.id.tvTotalGanado);
 
-        // Tocar una venta abre el detalle
+      
         gvVentas.setOnItemClickListener((parent, view, position, id) -> {
             VentaItem v = ventas.get(position);
 
@@ -68,19 +68,19 @@ public class Ver_Ventas extends AppCompatActivity {
         cargarVentas();
     }
 
-    // ---------- BOTONES (onClick del XML) ----------
+
     public void volver(View v) {
         finish();
     }
 
-    // ---------- CARGAR ----------
+
     private void cargarVentas() {
         BamsDatos.listarVentas(new Resultado<List<VentaItem>>() {
             @Override
             public void onExito(List<VentaItem> dato) {
                 ventas = new ArrayList<>(dato);
 
-                // Las más recientes primero
+
                 Collections.sort(ventas, (a, b) -> Long.compare(b.getFechaMillis(), a.getFechaMillis()));
 
                 mostrarVentas();
@@ -113,7 +113,7 @@ public class Ver_Ventas extends AppCompatActivity {
                 TextView t = (TextView) super.getView(position, convertView, parent);
                 t.setTextColor(Color.parseColor("#072C5A"));
 
-                // Filas alternadas: azul suave y blanco
+
                 if (position % 2 == 0) {
                     t.setBackgroundColor(Color.parseColor("#E3F4FC"));
                 } else {
@@ -129,7 +129,7 @@ public class Ver_Ventas extends AppCompatActivity {
         tvTotalProductos.setText("0");
     }
 
-    // Suma las cantidades de todos los productos de todas las ventas
+
     private void contarProductos() {
         totalProductos = 0;
         pendientes = ventas.size();

@@ -37,7 +37,7 @@ public class Registrar_Ventas extends AppCompatActivity {
 
     Validacion val = new Validacion();
 
-    // Recibe el producto que se agregó en Agregar_Producto_Venta
+
     private final ActivityResultLauncher<Intent> lanzadorAgregar = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -74,7 +74,7 @@ public class Registrar_Ventas extends AppCompatActivity {
 
         refrescarLista();
 
-        // Tocar un producto de la lista para quitarlo
+
         gvProductosVenta.setOnItemClickListener((parent, view, position, id) -> {
             new AlertDialog.Builder(this)
                     .setTitle("Quitar producto")
@@ -89,7 +89,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         });
     }
 
-    // ---------- BOTONES (onClick del XML) ----------
+
     public void volver(View v) {
         finish();
     }
@@ -97,7 +97,7 @@ public class Registrar_Ventas extends AppCompatActivity {
     public void agregarProducto(View v) {
         Intent i = new Intent(this, Agregar_Producto_Venta.class);
 
-        // Se manda lo que ya está en la venta para validar el stock
+
         int[] ids = new int[lineas.size()];
         int[] cantidades = new int[lineas.size()];
         for (int k = 0; k < lineas.size(); k++) {
@@ -132,9 +132,9 @@ public class Registrar_Ventas extends AppCompatActivity {
         });
     }
 
-    // ---------- LISTA ----------
+
     private void agregarLinea(int productoId, String nombre, int cantidad, double precio) {
-        // Si el producto ya está en la lista, se suma la cantidad
+
         for (int i = 0; i < lineas.size(); i++) {
             if (lineas.get(i).getProductoId() == productoId) {
                 int nuevaCantidad = lineas.get(i).getCantidad() + cantidad;
@@ -177,7 +177,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         tvTotalVenta.setText(String.format(Locale.US, "L %.2f", total));
     }
 
-    // ---------- VALIDAR ----------
+
     public boolean validar() {
 
         boolean retorno = true;
@@ -194,7 +194,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         return retorno;
     }
 
-    // ---------- GUARDAR ----------
+
     private void guardarVenta(String nombreCliente, int clienteId) {
         BamsDatos.registrarVenta("Venta - " + nombreCliente, clienteId, lineas, new Resultado<Boolean>() {
             @Override
@@ -210,7 +210,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         });
     }
 
-    // ---------- DESCONTAR DEL INVENTARIO ----------
+
     private void descontarInventario() {
         BamsDatos.listarInventario(new Resultado<List<InventarioItem>>() {
             @Override
@@ -220,7 +220,7 @@ public class Registrar_Ventas extends AppCompatActivity {
 
                 for (LineaVenta l : lineas) {
 
-                    // Stock actual de ese producto
+
                     int actual = 0;
                     for (InventarioItem i : inventario) {
                         if (i.getProductoId() == l.getProductoId()) {
@@ -228,7 +228,7 @@ public class Registrar_Ventas extends AppCompatActivity {
                         }
                     }
 
-                    // Nuevo stock = stock actual - lo que se vendió
+
                     int nuevoStock = Math.max(actual - l.getCantidad(), 0);
 
                     BamsDatos.ajustarInventario(l.getProductoId(), nuevoStock, new Resultado<Boolean>() {
@@ -269,8 +269,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         finish();
     }
 
-    // ---------- CLIENTE (solo nombre) ----------
-    // Si ya existe un cliente con ese nombre lo usa; si no, lo crea
+
     private void obtenerClienteId(String nombre, Resultado<Integer> cb) {
         BamsDatos.listarClientes(new Resultado<List<ClienteItem>>() {
             @Override
@@ -305,7 +304,7 @@ public class Registrar_Ventas extends AppCompatActivity {
         });
     }
 
-    // crearCliente no devuelve el id, así que se busca el cliente recién creado
+
     private void buscarIdDelCliente(String nombre, Resultado<Integer> cb) {
         BamsDatos.listarClientes(new Resultado<List<ClienteItem>>() {
             @Override

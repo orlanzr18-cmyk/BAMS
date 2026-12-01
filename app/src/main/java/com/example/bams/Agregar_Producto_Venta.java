@@ -36,7 +36,6 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
     boolean inventarioCargado = false;
     ProductoItem seleccionado = null;
 
-    // Lo que ya está en la venta (lo manda Registrar_Ventas)
     int[] idsEnVenta = new int[0];
     int[] cantidadesEnVenta = new int[0];
 
@@ -63,7 +62,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         tvNombreProducto = findViewById(R.id.tvNombreProducto);
         tvStockProducto = findViewById(R.id.tvStockProducto);
 
-        // Productos que ya están en la venta
+
         int[] ids = getIntent().getIntArrayExtra("producto_ids");
         int[] cants = getIntent().getIntArrayExtra("cantidades");
         if (ids != null && cants != null) {
@@ -71,14 +70,13 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
             cantidadesEnVenta = cants;
         }
 
-        // El lector de código de barras escribe en este campo
         txtBuscar.requestFocus();
 
         cargarSugerencias();
         cargarInventario();
         txtBuscar.setOnClickListener(v -> txtBuscar.showDropDown());
 
-        // Al tocar una sugerencia se selecciona ese producto
+
         txtBuscar.setOnItemClickListener((parent, view, position, id) -> {
             String nombre = (String) parent.getItemAtPosition(position);
             for (ProductoItem p : productos) {
@@ -89,7 +87,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
             }
         });
 
-        // Enter del teclado o del lector de código de barras
+
         txtBuscar.setOnEditorActionListener((v, actionId, event) -> {
             boolean esEnter = event != null
                     && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
@@ -101,7 +99,6 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
             return false;
         });
 
-        // Total en vivo al escribir la cantidad
         txtCantidad.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -118,7 +115,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         });
     }
 
-    // ---------- BOTONES (onClick del XML) ----------
+
     public void volver(View v) {
         setResult(RESULT_CANCELED);
         finish();
@@ -134,7 +131,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         }
     }
 
-    // ---------- SUGERENCIAS ----------
+
     private void cargarSugerencias() {
         BamsDatos.listarProductos(new Resultado<List<ProductoItem>>() {
             @Override
@@ -168,7 +165,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         });
     }
 
-    // ---------- INVENTARIO (stock) ----------
+
     private void cargarInventario() {
         BamsDatos.listarInventario(new Resultado<List<InventarioItem>>() {
             @Override
@@ -189,7 +186,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         });
     }
 
-    // Stock total del producto en la base de datos
+
     private int stockDe(int productoId) {
         int total = 0;
         for (InventarioItem i : inventario) {
@@ -200,7 +197,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         return total;
     }
 
-    // Lo que ya se agregó de ese producto en la venta actual
+
     private int yaEnVenta(int productoId) {
         int total = 0;
         for (int k = 0; k < idsEnVenta.length; k++) {
@@ -211,13 +208,13 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         return total;
     }
 
-    // Lo que todavía se puede agregar = stock - lo que ya está en la venta
+
     private int disponibleDe(ProductoItem p) {
         int disponible = stockDe(p.getId()) - yaEnVenta(p.getId());
         return Math.max(disponible, 0);
     }
 
-    // ---------- BUSCAR ----------
+
     private void buscarProducto() {
         if (!val.vacio(txtBuscar, "EL CAMPO BUSCAR NO PUEDE ESTAR VACIO")) {
             return;
@@ -225,7 +222,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
 
         String texto = txtBuscar.getText().toString().trim();
 
-        // 1. Se busca por código de barras
+
         BamsDatos.buscarProductoPorCodigo(texto, new Resultado<List<ProductoItem>>() {
             @Override
             public void onExito(List<ProductoItem> dato) {
@@ -243,7 +240,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         });
     }
 
-    // 2. Si no hay código igual, se busca por nombre
+
     private void buscarPorNombre(String texto) {
         for (ProductoItem p : productos) {
             if (p.getNombre().toLowerCase().contains(texto.toLowerCase())) {
@@ -274,7 +271,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         txtTotal.setText("");
     }
 
-    // ---------- TOTAL ----------
+
     private void calcularTotal() {
         String cantidad = txtCantidad.getText().toString();
 
@@ -292,7 +289,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         txtTotal.setText(String.format(Locale.US, "L %.2f", c * seleccionado.getPrecio()));
     }
 
-    // ---------- VALIDAR ----------
+
     public boolean validar() {
 
         boolean retorno = true;
@@ -320,8 +317,7 @@ public class Agregar_Producto_Venta extends AppCompatActivity {
         return retorno;
     }
 
-    // ---------- AGREGAR ----------
-    // Regresa el producto a Registrar_Ventas
+
     private void agregarProducto() {
         int cantidad = Integer.parseInt(txtCantidad.getText().toString().trim());
         double total = cantidad * seleccionado.getPrecio();

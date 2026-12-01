@@ -44,7 +44,7 @@ public class Venta_Info extends AppCompatActivity {
         tvTotalVenta = findViewById(R.id.tvTotalVenta);
         gvProductosVenta = findViewById(R.id.gvProductosVenta);
 
-        // Datos que manda Ver_Ventas
+
         int ventaId = getIntent().getIntExtra("venta_id", -1);
         String cliente = getIntent().getStringExtra("cliente");
         String fecha = getIntent().getStringExtra("fecha");
@@ -64,12 +64,12 @@ public class Venta_Info extends AppCompatActivity {
         cargarDetalle(ventaId);
     }
 
-    // ---------- BOTONES (onClick del XML) ----------
+
     public void volver(View v) {
         finish();
     }
 
-    // ---------- PRODUCTOS DE LA VENTA ----------
+
     private void cargarDetalle(int ventaId) {
         BamsDatos.detalleDeVenta(ventaId, new Resultado<List<DetalleItem>>() {
             @Override
