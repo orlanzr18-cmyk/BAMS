@@ -2,55 +2,62 @@ package com.example.bams;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import java.util.List;
 
 public class Modificar_Producto extends AppCompatActivity {
 
+    private TextInputEditText etNombre, etDescripcion, etCodigoBarra, etPrecio, etStock;
+    private TextInputLayout tilCodigoBarra;
+    private View btnGuardar;
+
     private int productoId;
     private boolean tieneInventario = false;
 
-    private EditText txtCodigo;
-    private EditText txtNombre;
-    private EditText txtDesc;
-    private EditText txtPrecio;
-    private EditText txtStock;
-    private Button btnGuardar;
+    private final Validacion val = new Validacion();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_modificar_producto);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
 
-        txtCodigo = findViewById(R.id.txtcodigo);
-        txtNombre = findViewById(R.id.txtNombre);
-        txtDesc = findViewById(R.id.txtDesc);
-        txtPrecio = findViewById(R.id.txtPrecio);
-        txtStock = findViewById(R.id.txtStock);
+        etNombre = findViewById(R.id.etNombre);
+        etDescripcion = findViewById(R.id.etDescripcion);
+        etCodigoBarra = findViewById(R.id.etCodigoBarra);
+        etPrecio = findViewById(R.id.etPrecio);
+        etStock = findViewById(R.id.etStock);
+        tilCodigoBarra = findViewById(R.id.tilCodigoBarra);
         btnGuardar = findViewById(R.id.btnGuardarCambios);
+
+        findViewById(R.id.btnVolver).setOnClickListener(v -> finish());
+
+        tilCodigoBarra.setEndIconOnClickListener(v -> escanearCodigo());
+
+        btnGuardar.setOnClickListener(v -> guardar());
 
         productoId = getIntent().getIntExtra("id", -1);
         if (productoId == -1) {
-            Toast.makeText(this, "No se recibio el producto", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "No se recibió el producto", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
 
+        cargarProducto();
+    }
+
+    private void cargarProducto() {
         btnGuardar.setEnabled(false);
 
         BamsDatos.listarProductos(new Resultado<List<ProductoItem>>() {
@@ -58,10 +65,10 @@ public class Modificar_Producto extends AppCompatActivity {
             public void onExito(List<ProductoItem> productos) {
                 for (ProductoItem p : productos) {
                     if (p.getId() == productoId) {
-                        txtCodigo.setText(p.getCodigoBarra());
-                        txtNombre.setText(p.getNombre());
-                        txtDesc.setText(p.getDescripcion());
-                        txtPrecio.setText(String.valueOf(p.getPrecio()));
+                        etCodigoBarra.setText(p.getCodigoBarra());
+                        etNombre.setText(p.getNombre());
+                        etDescripcion.setText(p.getDescripcion());
+                        etPrecio.setText(String.valueOf(p.getPrecio()));
                     }
                 }
 
@@ -71,7 +78,7 @@ public class Modificar_Producto extends AppCompatActivity {
                         for (InventarioItem i : inventario) {
                             if (i.getProductoId() == productoId) {
                                 tieneInventario = true;
-                                txtStock.setText(String.valueOf(i.getCantidad()));
+                                etStock.setText(String.valueOf(i.getCantidad()));
                             }
                         }
                         btnGuardar.setEnabled(true);
@@ -91,42 +98,86 @@ public class Modificar_Producto extends AppCompatActivity {
         });
     }
 
-    public void volver(View v) {
-        finish();
+    private void escanearCodigo() {
+        GmsBarcodeScannerOptions opciones = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(
+                        Barcode.FORMAT_EAN_13,
+                        Barcode.FORMAT_EAN_8,
+                        Barcode.FORMAT_UPC_A,
+                        Barcode.FORMAT_UPC_E,
+                        Barcode.FORMAT_CODE_128,
+                        Barcode.FORMAT_CODE_39)
+                .build();
+
+        GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this, opciones);
+        scanner.startScan()
+                .addOnSuccessListener(barcode -> {
+                    String valor = barcode.getRawValue();
+                    if (valor != null) {
+                        etCodigoBarra.setText(valor);
+                        etCodigoBarra.setError(null);
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "No se pudo abrir la cámara: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
     }
 
-    public void cancelar(View v) {
-        finish();
-    }
-
-    public void guardarCambios(View v) {
-        String codigo = txtCodigo.getText().toString().trim();
-        String nombre = txtNombre.getText().toString().trim();
-        String desc = txtDesc.getText().toString().trim();
-        String precioTxt = txtPrecio.getText().toString().trim();
-        String stockTxt = txtStock.getText().toString().trim();
-
-        Validacion validar = new Validacion();
-        boolean nombreOk = validar.vacio(txtNombre, "El nombre es obligatorio");
-        boolean precioOk = validar.mayorACero(txtPrecio, "El precio es obligatorio", "El precio debe ser mayor a cero");
-        boolean stockOk = validar.vacio(txtStock, "El stock es obligatorio");
+    private void guardar() {
+        boolean nombreOk = val.vacio(etNombre, "El nombre es obligatorio");
+        boolean precioOk = val.mayorACero(etPrecio, "El precio es obligatorio", "El precio debe ser mayor a cero");
+        boolean stockOk = val.vacio(etStock, "El stock es obligatorio");
 
         if (!nombreOk || !precioOk || !stockOk) {
             return;
         }
 
+        String nombre = etNombre.getText().toString().trim();
+        String descTxt = etDescripcion.getText().toString().trim();
+        String codigoTxt = etCodigoBarra.getText().toString().trim();
+
         double precio;
         int stock;
         try {
-            precio = Double.parseDouble(precioTxt.replace(",", "."));
-            stock = Integer.parseInt(stockTxt);
+            precio = Double.parseDouble(etPrecio.getText().toString().trim().replace(",", "."));
+            stock = Integer.parseInt(etStock.getText().toString().trim());
         } catch (NumberFormatException e) {
-            txtStock.setError("Ingrese un numero entero valido");
+            etStock.setError("Ingrese un número entero válido");
             return;
         }
 
+        String descripcion = descTxt.isEmpty() ? null : descTxt;
+        String codigo = codigoTxt.isEmpty() ? null : codigoTxt;
+
         btnGuardar.setEnabled(false);
 
+        if (codigo == null) {
+            actualizar(nombre, descripcion, precio, null, stock);
+            return;
+        }
+
+        BamsDatos.buscarProductoPorCodigo(codigo, new Resultado<List<ProductoItem>>() {
+            @Override
+            public void onExito(List<ProductoItem> existentes) {
+                for (ProductoItem p : existentes) {
+                    if (p.getId() != productoId) {
+                        btnGuardar.setEnabled(true);
+                        etCodigoBarra.setError("Ya existe un producto con ese código");
+                        return;
+                    }
+                }
+                actualizar(nombre, descripcion, precio, codigo, stock);
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                btnGuardar.setEnabled(true);
+                Toast.makeText(Modificar_Producto.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void actualizar(String nombre, String descripcion, double precio, String codigo, int stock) {
         Resultado<Boolean> alTerminar = new Resultado<Boolean>() {
             @Override
             public void onExito(Boolean dato) {
@@ -142,12 +193,7 @@ public class Modificar_Producto extends AppCompatActivity {
             }
         };
 
-        BamsDatos.actualizarProducto(
-                productoId,
-                nombre,
-                desc.isEmpty() ? null : desc,
-                precio,
-                codigo.isEmpty() ? null : codigo,
+        BamsDatos.actualizarProducto(productoId, nombre, descripcion, precio, codigo,
                 new Resultado<Boolean>() {
                     @Override
                     public void onExito(Boolean dato) {

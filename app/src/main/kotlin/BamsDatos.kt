@@ -61,8 +61,6 @@ object BamsDatos {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val conector get() = ExampleConnector.instance
 
-    // ---------------- PRODUCTOS ----------------
-
     @JvmStatic
     fun listarProductos(cb: Resultado<List<ProductoItem>>) {
         scope.launch {
@@ -128,7 +126,6 @@ object BamsDatos {
         }
     }
 
-    // Crea el producto y su registro de stock en Inventario (usa el id que devuelve el insert)
     @JvmStatic
     fun crearProductoConStock(
         nombre: String,
@@ -197,8 +194,6 @@ object BamsDatos {
         }
     }
 
-    // ---------------- CLIENTES ----------------
-
     @JvmStatic
     fun listarClientes(cb: Resultado<List<ClienteItem>>) {
         scope.launch {
@@ -225,8 +220,6 @@ object BamsDatos {
         }
     }
 
-    // ---------------- USUARIO ----------------
-
     @JvmStatic
     fun crearUsuario(usuario: String, correo: String, cb: Resultado<Boolean>) {
         scope.launch {
@@ -238,8 +231,6 @@ object BamsDatos {
             }
         }
     }
-
-    // ---------------- INVENTARIO ----------------
 
     @JvmStatic
     fun listarInventario(cb: Resultado<List<InventarioItem>>) {
@@ -290,8 +281,6 @@ object BamsDatos {
             }
         }
     }
-
-    // ---------------- VENTAS ----------------
 
     @JvmStatic
     fun registrarVenta(
